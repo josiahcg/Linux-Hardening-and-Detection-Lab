@@ -84,3 +84,71 @@ The clone received its own address, `192.168.56.102`. `sshpass` is the tool I us
  
 **7. Connection test.** From lab-attacker I ran ssh josiah-lab-admin@192.168.56.101. The login succeeded and the prompt changed to josiah-lab-admin@lab-server, which confirmed the two VMs can reach each other over the host-only network.
 **Evidence:** [Setup screenshots](screenshots/setup.md)
+
+### Create the groups and users
+
+```bash
+sudo groupadd engineers
+sudo groupadd auditors
+
+sudo adduser eng-jane
+sudo adduser audit-john
+sudo adduser sec-james
+
+sudo usermod -aG engineers eng-jane
+sudo usermod -aG auditors audit-john
+sudo usermod -aG adm sec-james
+```
+
+`engineers` and `auditors` are new groups. `adm` is a built-in Ubuntu group that can read system logs, so I used it for the security analyst instead of creating another group.
+
+### Create the shared folder
+
+```bash
+sudo mkdir -p /srv/lab/designs
+sudo chown root:engineers /srv/lab/designs
+sudo chmod 1770 /srv/lab/designs
+```
+
+`1770` gives the owner and the `engineers` group full access and everyone else none. The leading `1` is the sticky bit, which stops users deleting each other's files.
+
+### Give auditors read-only access with an ACL
+
+Normal Linux permissions only cover one owner and one group, so I used an ACL (access control list) to add a second group with different rights.
+
+```bash
+sudo setfacl -m g:auditors:rx /srv/lab/designs
+sudo setfacl -d -m g:auditors:rx /srv/lab/designs
+sudo setfacl -d -m g:engineers:rwx /srv/lab/designs
+getfacl /srv/lab/designs
+```
+
+The `-d` lines set default ACLs, so files created later inherit the same access.
+
+[Result](screenshots/ of `getfacl`
+
+```text
+# file: srv/lab/designs
+# owner: root
+# group: engineers
+# flags: --t
+user::rwx
+group::rwx
+group:auditors:r-x
+mask::rwx
+other::---
+default:user::rwx
+default:group::rwx
+default:group:engineers:rwx
+default:group:auditors:r-x
+default:mask::rwx
+default:other::---
+```
+
+| Entry | Meaning |
+|---|---|
+| `group::rwx` | The `engineers` group (the folder's group) can read, write and enter |
+| `group:auditors:r-x` | Auditors can read and enter, but not write |
+| `other::---` | Everyone else has no access |
+| `default:` lines | New files and folders inherit the same rules |
+| `flags: --t` | The sticky bit is set |
