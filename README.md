@@ -125,25 +125,8 @@ getfacl /srv/lab/designs
 
 The `-d` lines set default ACLs, so files created later inherit the same access.
 
-[Result](screenshots/ of `getfacl`
+[Result](screenshots/getfacl.md) of `getfacl`
 
-```text
-# file: srv/lab/designs
-# owner: root
-# group: engineers
-# flags: --t
-user::rwx
-group::rwx
-group:auditors:r-x
-mask::rwx
-other::---
-default:user::rwx
-default:group::rwx
-default:group:engineers:rwx
-default:group:auditors:r-x
-default:mask::rwx
-default:other::---
-```
 
 | Entry | Meaning |
 |---|---|
