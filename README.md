@@ -1,2 +1,87 @@
-# Linux-Hardening-and-Detection-Lab
-It follows my AWS IAM lab and my Azure lab, and applies the same ideas (least privilege, detection and monitoring) to a Linux host.
+# Linux Hardening and Detection Lab
+ 
+A hands-on lab where I secure an Ubuntu server for a fictional engineering firm, attack it with failed SSH logins, find the evidence in the logs, then harden SSH and the firewall and test again.
+ 
+It follows my [AWS IAM lab](https://github.com/josiahcg/aws-iam-least-privilege-lab) and my [Azure lab](https://github.com/josiahcg/Azure-Least-Privilege-and-Detection-Lab), and applies the same ideas (least privilege, detection and monitoring) to a Linux host.
+ 
+## Goal
+ 
+- Give three users only the access their job needs.
+- Detect repeated failed SSH logins from the logs.
+- Harden SSH and the firewall, then prove the attack no longer works.
+- Write a simple script that flags repeated failed logins.
+## Environment
+ 
+| Item | Detail |
+|---|---|
+| Hypervisor | Oracle VirtualBox |
+| Server | Ubuntu Server 26.04.1 LTS, VM `lab-server` (`192.168.56.101`) |
+| Attacker | A full clone of the server, VM `lab-attacker` (`192.168.56.102`) |
+| Network | Adapter 1: NAT (internet access for updates). Adapter 2: host-only network (VM to VM traffic) |
+| Admin account | `josiah-lab-admin` on both machines |
+ 
+I used Ubuntu Server, which has no graphical desktop, because real servers are managed from the terminal. All attack steps were run only against my own VMs on the host-only network.
+ 
+## Scenario
+ 
+An engineering firm shares one Linux server. Each person needs different access.
+ 
+| User | Group | Needs | Must not |
+|---|---|---|---|
+| `eng-jane` (engineer) | `engineers` | Read and add files in `/srv/lab/designs` | Use `sudo`, read the auth log |
+| `audit-john` (auditor) | `auditors` | Read files in `/srv/lab/designs` | Create, change or delete files |
+| `sec-james` (security analyst) | `adm` | Read the auth log | Open the design files, use `sudo` |
+ 
+## Part 1: Setup
+ 
+**Goal:** two Ubuntu Server machines that can reach each other, with a clearly named admin account on each.
+ 
+**1. Install the server.** I installed Ubuntu Server 26.04.1 LTS in VirtualBox with 2 GB of RAM and a 20 GB disk, and installed the OpenSSH server during setup.
+ 
+**2. Create a dedicated admin account.** The installer account used my everyday name, so I created a separate admin user, `josiah-lab-admin`, and removed the original account once the new one worked.
+ 
+```bash
+sudo adduser josiah-lab-admin
+sudo usermod -aG sudo josiah-lab-admin
+sudo whoami                      # run as the new user, printed: root
+sudo deluser --remove-home josiahcg
+id josiahcg                      # printed: no such user
+```
+ 
+I tested `sudo` as the new user before deleting the old one, so I could not lock myself out of admin access.
+ 
+**3. Rename the machine** so the prompt shows who I am and where I am logged in:
+ 
+```bash
+sudo hostnamectl set-hostname lab-server
+sudo sed -i 's/ubuntu-lab/lab-server/g' /etc/hosts
+```
+ 
+**4. Update the system and install tools.**
+ 
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y acl ufw
+sudo reboot
+```
+ 
+**5. Add a second network adapter.** The default NAT address (`10.0.2.15`) gives internet access but does not let two VMs reach each other. I added **Adapter 2** set to **Host-only Adapter** and checked it with `ip a`. Ubuntu configured it automatically, with `enp0s8` receiving `192.168.56.101`, so I did not need to write a netplan file.
+ 
+**6. Build the attacker VM.** I cloned the server (full clone, new MAC addresses) and gave the clone its own identity so it does not duplicate the server's:
+ 
+```bash
+sudo hostnamectl set-hostname lab-attacker
+sudo sed -i 's/lab-server/lab-attacker/g' /etc/hosts
+sudo rm /etc/machine-id
+sudo systemd-machine-id-setup
+sudo rm /etc/ssh/ssh_host_*
+sudo dpkg-reconfigure openssh-server
+sudo reboot
+sudo apt update && sudo apt install -y sshpass
+```
+ 
+The clone received its own address, `192.168.56.102`. `sshpass` is the tool I use in Part 3 to send repeated wrong passwords.
+ 
+**7. Connection test.** TODO: confirm `ssh josiah-lab-admin@192.168.56.101` from the attacker works
+ 
+**Evidence:** [Setup screenshots](screenshots/setup.md)
