@@ -135,3 +135,41 @@ The `-d` lines set default ACLs, so files created later inherit the same access.
 | `other::---` | Everyone else has no access |
 | `default:` lines | New files and folders inherit the same rules |
 | `flags: --t` | The sticky bit is set |
+
+### Make new files belong to the engineers group
+ 
+My first test showed a new file belonging to the creator's own group (`eng-jane`) instead of `engineers`. I added the setgid bit so new files inherit the folder's group:
+ 
+```bash
+sudo chmod g+s /srv/lab/designs
+```
+ 
+After this, a new file created by `eng-jane` showed `eng-jane engineers` in `ls -l`.
+ 
+### Test results
+ 
+I switched into each user with `sudo su - USERNAME` and ran the tests.
+ 
+| Test | User | Command | Expected | Actual |
+|---|---|---|---|---|
+| Add a file to `designs` | `eng-jane` | `echo 'Turbine blade design v1' > /srv/lab/designs/plan.txt` | Allowed | Allowed, no error |
+| Read the file | `eng-jane` | `cat /srv/lab/designs/plan.txt` | Allowed | Printed `Turbine blade design v1` |
+| Read the auth log | `eng-jane` | `tail -n 3 /var/log/auth.log` | Denied | `Permission denied` |
+| Use `sudo` | `eng-jane` | `sudo ls` | Denied | `sudo: I'm sorry eng-jane. I'm afraid I can't do that` |
+| Read the file | `audit-john` | `cat /srv/lab/designs/plan.txt` | Allowed | Printed `Turbine blade design v1` |
+| List the folder | `audit-john` | `ls -l /srv/lab/designs` | Allowed | Listed `plan.txt` |
+| Add a file | `audit-john` | `touch /srv/lab/designs/x.txt` | Denied | `cannot touch '/srv/lab/designs/x.txt': Permission denied` |
+| Edit the file | `audit-john` | `echo 'more' >> /srv/lab/designs/plan.txt` | Denied | `-bash: /srv/lab/designs/plan.txt: Permission denied` |
+| List `designs` | `sec-james` | `ls /srv/lab/designs` | Denied | `ls: cannot open directory '/srv/lab/designs': Permission denied` |
+| Read the auth log | `sec-james` | `tail -n 3 /var/log/auth.log` | Allowed | Printed three log lines |
+| Use `sudo` | `sec-james` | `sudo ls` | Denied | `sudo: I'm sorry sec-james. I'm afraid I can't do that` |
+ 
+All results matched what I expected.
+ 
+### What I noticed
+ 
+- **The group column does not show the auditor's access.** `ls -l` shows the group permissions as `rw-` (`-rw-rw----+`), yet `audit-john` can only read. His access comes from the ACL (the `+` at the end), so `getfacl` shows the real rules.
+- **Linux cannot separate adding a file from overwriting it as cleanly as my Azure custom role did.** In Azure, the engineer could add files but not overwrite them. Here, the owner of a file can edit it, so `eng-jane` can overwrite her own `plan.txt`.
+- **The `adm` group is broader than a true log-reader role.** It can read other logs besides the auth log, which is wider than the analyst needs. A tighter option would be a group with read access to that one file only.
+- **The auth log records the admin's actions.** When I switched to `sec-james`, the log showed the `sudo su - sec-james` command and the session opening for that user. Switching accounts is visible to anyone who can read the log.
+**Evidence:** [Permission screenshots](screenshots/permissions.md)
