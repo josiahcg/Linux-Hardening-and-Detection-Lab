@@ -82,6 +82,5 @@ sudo apt update && sudo apt install -y sshpass
  
 The clone received its own address, `192.168.56.102`. `sshpass` is the tool I use in Part 3 to send repeated wrong passwords.
  
-**7. Connection test.** TODO: confirm `ssh josiah-lab-admin@192.168.56.101` from the attacker works
- 
+**7. Connection test.** From lab-attacker I ran ssh josiah-lab-admin@192.168.56.101. The login succeeded and the prompt changed to josiah-lab-admin@lab-server, which confirmed the two VMs can reach each other over the host-only network.
 **Evidence:** [Setup screenshots](screenshots/setup.md)
