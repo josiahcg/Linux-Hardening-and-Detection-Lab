@@ -85,6 +85,12 @@ The clone received its own address, `192.168.56.102`. `sshpass` is the tool I us
 **7. Connection test.** From lab-attacker I ran ssh josiah-lab-admin@192.168.56.101. The login succeeded and the prompt changed to josiah-lab-admin@lab-server, which confirmed the two VMs can reach each other over the host-only network.
 **Evidence:** [Setup screenshots](screenshots/setup.md)
 
+## Part 2: Users, groups and least privilege
+ 
+**Goal:** each person gets only the access their job needs.
+
+
+
 ### Create the groups and users
 
 ```bash
@@ -173,3 +179,28 @@ All results matched what I expected.
 - **The `adm` group is broader than a true log-reader role.** It can read other logs besides the auth log, which is wider than the analyst needs. A tighter option would be a group with read access to that one file only.
 - **The auth log records the admin's actions.** When I switched to `sec-james`, the log showed the `sudo su - sec-james` command and the session opening for that user. Switching accounts is visible to anyone who can read the log.
 **Evidence:** [Permission screenshots](screenshots/permissions.md)
+
+
+## Part 3: Baseline detection (before hardening)
+ 
+**Goal:** attack the server while it still accepts password logins, then find the evidence in the log. This is my "before" result.
+ 
+### Send failed logins from the attacker
+ 
+From `lab-attacker`, six wrong passwords for a real user (`eng-jane`):
+ 
+```bash
+for i in $(seq 1 6); do
+  sshpass -p 'wrong password' ssh -o StrictHostKeyChecking=no -o PubkeyAuthentication=no eng-jane@192.168.56.101 true
+done
+```
+ 
+Then the same wrong password against four names, to see how SSH treats accounts that do and do not exist:
+ 
+```bash
+for u in admin test oracle backup; do
+  sshpass -p 'wrong password' ssh -o StrictHostKeyChecking=no -o PubkeyAuthentication=no $u@192.168.56.101 true
+done
+```
+ 
+`sshpass` supplies the password so the loop runs without typing, `-o PubkeyAuthentication=no` forces password login, and `true` is a harmless command that would run if the login succeeded. Each attempt printed `Permission denied, please try again.`
