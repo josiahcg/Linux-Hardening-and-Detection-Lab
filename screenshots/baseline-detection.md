@@ -4,3 +4,6 @@ Attacker VM trying wrong passwords on the server: six on eng-jane, then admin, t
 The auth log as seen by sec-james. Six failed password attempts for eng-jane, then four more for admin, test, oracle and backup, all from the attacker at 192.168.56.102. admin, test and oracle are marked invalid user because those accounts don't exist.
 <img width="959" height="503" alt="image" src="https://github.com/user-attachments/assets/4366a000-88b6-4972-852b-3b524d385768" />
 
+<img width="959" height="506" alt="Screenshot 2026-12-11 124826" src="https://github.com/user-attachments/assets/1315702a-ef54-4cca-b8e9-7a8dbde142c5" />
+
+
