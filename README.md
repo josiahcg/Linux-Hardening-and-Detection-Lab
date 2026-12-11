@@ -204,3 +204,34 @@ done
 ```
  
 `sshpass` supplies the password so the loop runs without typing, `-o PubkeyAuthentication=no` forces password login, and `true` is a harmless command that would run if the login succeeded. Each attempt printed `Permission denied, please try again.`
+
+### What the log shows
+
+I switched to `sec-james`, who is in the `adm` group so can read `/var/log/auth.log`, and searched it for the failed logins. There were ten: six for `eng-jane`, then one each for `admin`, `test`, `oracle` and `backup`. Screenshots: [baseline detection](screenshots/baseline-detection.md)
+
+### Counting them
+
+| What I wanted to know | Command | Result |
+|---|---|---|
+| How many failed logins | `grep -c 'Failed password' /var/log/auth.log` | 10 |
+| Where they came from | `grep 'Failed password' /var/log/auth.log \| grep -oE 'from [0-9.]+' \| sort \| uniq -c` | All 10 from 192.168.56.102 |
+| Which usernames | `grep 'Failed password' /var/log/auth.log \| grep -oE 'for (invalid user )?[a-zA-Z0-9_-]+' \| sort \| uniq -c \| sort -rn` | Table below |
+| How many invalid users | `grep -c 'Invalid user' /var/log/auth.log` | 3 |
+
+| Count | Username | Real account? |
+|---|---|---|
+| 6 | eng-jane | Yes |
+| 1 | admin | No, logged as invalid user |
+| 1 | test | No, logged as invalid user |
+| 1 | oracle | No, logged as invalid user |
+| 1 | backup | Yes, it's a system account |
+
+### What I found
+
+- Every attempt came from 192.168.56.102, which is my attacker VM. The six `eng-jane` tries took about 16 seconds and the four other usernames about 10, going by the timestamps in the log.
+
+- I expected `backup` to be marked invalid, but it wasn't. It's a real account that comes with Ubuntu, so the log treats it like `eng-jane`.
+
+- The attacker gets the same `Permission denied` message whether the username exists or not. Only the log shows the difference.
+
+- The server never tried to stop me. All ten attempts went through, and nothing would have changed if I had sent a thousand. That's what I fix in Part 4.
