@@ -18,7 +18,7 @@ The auth log as seen by sec-james. Six failed password attempts for eng-jane, th
 
 
 
-
+Ten failed logins in total as seen by sec-james, all from 192.168.56.102, and three invalid users. My first two tries at the username count had typos (a lowercase z in the range, then a missing space), so the working command is the last one.
 <img width="959" height="506" alt="Screenshot 2026-12-11 124826" src="https://github.com/user-attachments/assets/1315702a-ef54-4cca-b8e9-7a8dbde142c5" />
 
 
