@@ -216,7 +216,7 @@ I switched to `sec-james`, who is in the `adm` group so can read `/var/log/auth.
 | How many failed logins | `grep -c 'Failed password' /var/log/auth.log` | 10 |
 | Where they came from | `grep 'Failed password' /var/log/auth.log \| grep -oE 'from [0-9.]+' \| sort \| uniq -c` | All 10 from 192.168.56.102 |
 | Which usernames | `grep 'Failed password' /var/log/auth.log \| grep -oE 'for (invalid user )?[a-zA-Z0-9_-]+' \| sort \| uniq -c \| sort -rn` | Table below |
-| How many invalid users | `grep -c 'Invalid user' /var/log/auth.log` | 3 |
+
 
 | Count | Username | Real account? |
 |---|---|---|
@@ -230,7 +230,7 @@ I switched to `sec-james`, who is in the `adm` group so can read `/var/log/auth.
 
 - Every attempt came from 192.168.56.102, which is my attacker VM. The six `eng-jane` tries took about 16 seconds and the four other usernames about 10, going by the timestamps in the log.
 
-- I expected `backup` to be marked invalid, but it wasn't. It's a real account that comes with Ubuntu, so the log treats it like `eng-jane`.
+- I expected `backup` to be marked invalid, but it wasn't. It's a real account that comes with Ubuntu (backup:x:34:34:backup:/var/backups:/usr/sbin/nologin), so the log treats it like eng-jane.
 
 - The attacker gets the same `Permission denied` message whether the username exists or not. Only the log shows the difference.
 
