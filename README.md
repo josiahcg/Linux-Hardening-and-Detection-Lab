@@ -83,6 +83,7 @@ sudo apt update && sudo apt install -y sshpass
 The clone received its own address, `192.168.56.102`. `sshpass` is the tool I use in Part 3 to send repeated wrong passwords.
  
 **7. Connection test.** From lab-attacker I ran ssh josiah-lab-admin@192.168.56.101. The login succeeded and the prompt changed to josiah-lab-admin@lab-server, which confirmed the two VMs can reach each other over the host-only network.
+
 **Evidence:** [Setup screenshots](screenshots/setup.md)
 
 ## Part 2: Users, groups and least privilege
@@ -178,6 +179,7 @@ All results matched what I expected.
 - **Linux cannot separate adding a file from overwriting it as cleanly as my Azure custom role did.** In Azure, the engineer could add files but not overwrite them. Here, the owner of a file can edit it, so `eng-jane` can overwrite her own `plan.txt`.
 - **The `adm` group is broader than a true log-reader role.** It can read other logs besides the auth log, which is wider than the analyst needs. A tighter option would be a group with read access to that one file only.
 - **The auth log records the admin's actions.** When I switched to `sec-james`, the log showed the `sudo su - sec-james` command and the session opening for that user. Switching accounts is visible to anyone who can read the log.
+
 **Evidence:** [Permission screenshots](screenshots/permissions.md)
 
 
@@ -230,7 +232,7 @@ I switched to `sec-james`, who is in the `adm` group so can read `/var/log/auth.
 
 - Every attempt came from 192.168.56.102, which is my attacker VM. The six `eng-jane` tries took about 16 seconds and the four other usernames about 10, going by the timestamps in the log.
 
-- I expected `backup` to be marked invalid, but it wasn't. It's a real account that comes with Ubuntu (backup:x:34:34:backup:/var/backups:/usr/sbin/nologin), so the log treats it like eng-jane.
+- I expected `backup` to be marked invalid, but it wasn't. It's a real account that comes with Ubuntu (`backup:x:34:34:backup:/var/backups:/usr/sbin/nologin`), so the log treats it like eng-jane.
 
 - The attacker gets the same `Permission denied` message whether the username exists or not. Only the log shows the difference.
 
