@@ -238,9 +238,69 @@ I switched to `sec-james`, who is in the `adm` group so can read `/var/log/auth.
 
 - The server never tried to stop me. All ten attempts went through, and nothing would have changed if I had sent a thousand. That's what I fix in Part 4.
 
-  ## Part 4: Hardening the firewall and SSH
+  ## Part 4: Hardening 
 
-Before steps are taken to harden the firewall and SSH, I took snapshots of both servers so I had a copies to revert back to in case anything went wrong.
+In Part 3 the server let anyone type as many password guesses as they liked. Passwords can be guessed. A key is a long file that can't be, so I switched the server to accept keys only. I also added a firewall, which is a set of rules about what is allowed to connect.
+
+Before steps are taken to harden the firewall and SSH, I took snapshots of both servers so I had a copies to revert back to in case anything went wrong
+
+### Step 1: Set up a key
+ 
+An SSH key comes as a pair of files. The private one stays on the attacker VM and the public one goes on the server. The server checks that the two match, so there is no password to guess. It works like a house key instead of a PIN.
+ 
+On `lab-attacker`:
+ 
+```bash
+ssh-keygen -t ed25519
+ssh-copy-id eng-jane@192.168.56.101
+```
+ 
+The first command makes the pair (`ed25519` is a modern, secure type). The second copies the public half into `eng-jane`'s account on the server. It asked for her password one last time, because passwords still worked at this point. Then I tested it:
+ 
+```bash
+ssh eng-jane@192.168.56.101
+whoami
+```
+ 
+I got in with no password prompt and `whoami` printed `eng-jane`.
+ 
+I did this first on purpose. If I had turned passwords off before setting up a key, I would have had no way in over SSH
+
+### Step 2: Tighten the SSH settings
+ 
+On `lab-server` I created `/etc/ssh/sshd_config.d/10-lab.conf` with five settings:
+ 
+| Setting | What it means |
+|---|---|
+| `PermitRootLogin no` | Nobody can log in directly as `root`, the all-powerful account |
+| `PasswordAuthentication no` | Passwords are not accepted, only keys |
+| `PubkeyAuthentication yes` | Keys are accepted |
+| `MaxAuthTries 3` | Three wrong attempts on one connection, then the server hangs up |
+| `LoginGraceTime 30` | You have 30 seconds to log in before the server hangs up |
+ 
+I used a separate file instead of editing the main one. Ubuntu reads every file in that folder in alphabetical order and the first value it finds wins. Another file in there (`50-cloud-init.conf`) sets some of the same options, and mine starts with `10-`, so mine is read first.
+ 
+Two checks before applying it:
+ 
+```bash
+sudo sshd -t
+sudo sshd -T | grep -E 'passwordauthentication|permitrootlogin|maxauthtries|logingracetime|pubkeyauthentication'
+```
+ 
+`sshd -t` checks the config for typos and prints nothing if it's fine. `sshd -T` prints the settings the server will really use, so I'm not just trusting what I typed in the file. All five matched. Then I applied it:
+ 
+```bash
+sudo systemctl reload ssh
+```
+ 
+`reload` applies the new settings without disconnecting anyone who is already logged in. I kept the server console open as a safety net while I tested from the attacker:
+ 
+```bash
+ssh eng-jane@192.168.56.101
+ssh -o PubkeyAuthentication=no eng-jane@192.168.56.101
+```
+ 
+The first still logged me in with the key. The second pretends I have no key. The server refused it straight away with `Permission denied (publickey)` and never asked for a password. In Part 3, the same kind of attempt got a password prompt every time.
 
 
   
