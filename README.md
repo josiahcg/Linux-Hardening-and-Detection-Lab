@@ -237,3 +237,6 @@ I switched to `sec-james`, who is in the `adm` group so can read `/var/log/auth.
 - The attacker gets the same `Permission denied` message whether the username exists or not. Only the log shows the difference.
 
 - The server never tried to stop me. All ten attempts went through, and nothing would have changed if I had sent a thousand. That's what I fix in Part 4.
+
+  ## Part 4: Hardening the firewall and SSH
+  
