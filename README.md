@@ -303,4 +303,23 @@ ssh -o PubkeyAuthentication=no eng-jane@192.168.56.101
 The first still logged me in with the key. The second pretends I have no key. The server refused it straight away with `Permission denied (publickey)` and never asked for a password. In Part 3, the same kind of attempt got a password prompt every time.
 
 
+### Step 3: Turn on the firewall
+ 
+A firewall decides which network traffic is allowed in. Ubuntu's simple tool for this is UFW.
+ 
+On `lab-server`:
+ 
+```bash
+sudo ufw allow from 192.168.56.0/24 to any port 22 proto tcp
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw enable
+sudo ufw status verbose
+```
+ 
+- The first line allows SSH (port 22) from the lab network only. `192.168.56.0/24` means any address that starts `192.168.56`.
+- The next two lines say that everything else coming in is blocked, and the server can still connect out.
+- `enable` switches it on. I added the SSH rule first, because turning the firewall on with no SSH rule would have cut me off.
+`status verbose` showed the firewall active, incoming denied, and one rule: `22/tcp` allowed from `192.168.56.0/24`. I checked that key login still worked afterwards, and it did.
+
   
