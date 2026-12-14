@@ -322,4 +322,31 @@ sudo ufw status verbose
 - `enable` switches it on. I added the SSH rule first, because turning the firewall on with no SSH rule would have cut me off.
 `status verbose` showed the firewall active, incoming denied, and one rule: `22/tcp` allowed from `192.168.56.0/24`. I checked that key login still worked afterwards, and it did.
 
+### Step 4: Run the same attack again
+ 
+I ran the two loops from Part 3 again, still from `lab-attacker`. Every attempt was refused with `Permission denied (publickey)`, and none of them asked for a password. Then I read the log as `sec-james`.
+ 
+| | Before hardening | After hardening |
+|---|---|---|
+| Key login as `eng-jane` | Not set up | Works, no password |
+| Password login | Accepted (it asked for one) | Refused, keys only |
+| `Failed password` lines from the 10 attempts | 10 | 0 |
+| What the log records instead | A failed password line per attempt | `Connection closed ... [preauth]` per attempt |
+| Six attempts on `eng-jane` | About 16 seconds | About 1 second |
+| Four attempts on the other names | About 10 seconds | Under 1 second |
+ 
+`[preauth]` means the server closed the connection before any login was completed. The timings come from the first and last log lines of each run.
+ 
+`grep -c 'Failed password'` now returns 12. Ten of those are from Part 3. The other two come from a typo I made earlier in this part, `eng0jane` instead of `eng-jane`, which asked for a password twice before I cancelled it. That happened while passwords still worked. None of the 12 are from the attack I ran after hardening.
+ 
+### What I found
+ 
+- **The attack got nowhere.** With passwords off, the attacker has nothing to guess. The server doesn't even offer a password prompt.
+- **The attack is still visible.** `admin`, `test` and `oracle` still show up as `Invalid user` in the log. Hardening makes the attack fail, but it doesn't hide it, which is what the alerting in Part 5 relies on.
+- **Refusals are faster.** The server drops the connection straight away instead of waiting for a password.
+- **My admin account can't use SSH any more.** Only `eng-jane` has a key installed, so I do admin work from the VirtualBox console.
+- **The firewall didn't stop this attack.** My attacker VM is on the allowed network, so it could still reach SSH. The SSH settings are what stopped it. The firewall would block other machines and other ports.
+- **The key has no passphrase.** I left it off for the lab, which means anyone who got hold of that file could log in as `eng-jane`. On a real system I'd set a passphrase.
+**Evidence:** [Hardening screenshots](screenshots/hardening.md)
+
   
