@@ -350,3 +350,6 @@ I ran the two loops from Part 3 again, still from `lab-attacker`. Every attempt 
 **Evidence:** [Hardening screenshots](screenshots/hardening.md)
 
   
+## Part 5: Alerting
+ 
+I wrote a small script that reads the log, counts failed SSH logins for each address, and writes an alert line if one address has failed five or more times. Then I set it to run every minute with cron, which is Linux's built-in scheduler.
