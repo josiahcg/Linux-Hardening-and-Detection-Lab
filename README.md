@@ -402,4 +402,18 @@ sudo cat /var/log/lab-alerts.log
 
 It wrote one alert: 24 failed SSH logins from `192.168.56.102`.
 
+### Step 3: Schedule it with cron
+ 
+```bash
+sudo crontab -e
+```
+ 
+and added one line to root's schedule:
+ 
+```
+* * * * * /usr/local/bin/failed-logins.sh
+```
+ 
+The five stars mean every minute of every hour of every day. I checked it with `sudo crontab -l`. Without touching anything, a new alert line appeared at 14:29:01, which is cron running the script on the minute.
+
 
