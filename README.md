@@ -353,3 +353,28 @@ I ran the two loops from Part 3 again, still from `lab-attacker`. Every attempt 
 ## Part 5: Alerting
  
 I wrote a small script that reads the log, counts failed SSH logins for each address, and writes an alert line if one address has failed five or more times. Then I set it to run every minute with cron, which is Linux's built-in scheduler.
+
+### Step 1: Write the script
+ 
+On `lab-server`, I created `/usr/local/bin/failed-logins.sh`:
+ 
+```bash
+#!/bin/bash
+# Count failed SSH logins for each ip address and log an alert when threshold reached
+LOG=/var/log/auth.log
+ALERTS=/var/log/lab-alerts.log
+THRESHOLD=5
+ 
+grep -E 'Failed password|Connection closed by (authenticating|invalid) user' "$LOG" |
+grep -oE '[0-9]{1,3}(\.[0-9]{1,3}){3} port [0-9]+' |
+sort -u |
+cut -d' ' -f1 |
+sort | uniq -c |
+while read count ip; do
+  if [ "$count" -ge "$THRESHOLD" ]; then
+    echo "$(date '+%Y-%m-%d %H:%M:%S') ALERT: $count failed SSH logins from $ip" >> "$ALERTS"
+  fi
+done
+```
+ 
+Then I made it runnable with `sudo chmod +x /usr/local/bin/failed-logins.sh`.
