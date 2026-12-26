@@ -416,4 +416,26 @@ and added one line to root's schedule:
  
 The five stars mean every minute of every hour of every day. I checked it with `sudo crontab -l`. Without touching anything, a new alert line appeared at 14:29:01, which is cron running the script on the minute.
 
+### Step 4: Attack again and watch the alert change
+ 
+From `lab-attacker` I ran the six `eng-jane` attempts from Part 3 once more. Within a couple of minutes the alert count went up.
+ 
+| Time | Alert says | What happened |
+|---|---|---|
+| 14:16:28 | 24 | I ran the script by hand |
+| 14:29:01 to 14:40:02 | 24 | Cron ran it every minute |
+| 14:41:01 onwards | 30 | Six new refused attempts, so six more connections |
+ 
+When I had the screenshots I switched the schedule off with `sudo crontab -r` and checked it with `sudo crontab -l`, which said `no crontab for root`.
+ 
+### What I found
+ 
+- **The alert follows the attack.** The count went from 24 to 30, which is exactly the six new attempts.
+- **The same alert repeats every minute.** The script re-reads the whole log each time, so it can't tell old failures from new ones.
+  
+I didn't set up `fail2ban`, which is the usual tool for blocking addresses automatically. It's on my list for next time.
+ 
+**Evidence:** [Alert screenshots](screenshots/alerting.md)
 
+## Issues and fixes
+- Typing `"` produced `@` and `|` produced `~`. The VM used a UK layout but my keyboard is laid out like a US one (Windows had the same mismatch). I Fixed the Windows layout, used single quotes while testing, and set the VM to a US layout with `sudo loadkeys us` (lasts until reboot; the permanent fix is `sudo dpkg-reconfigure keyboard-configuration`).
