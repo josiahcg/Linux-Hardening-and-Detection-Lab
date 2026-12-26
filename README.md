@@ -378,3 +378,19 @@ done
 ```
  
 Then I made it runnable with `sudo chmod +x /usr/local/bin/failed-logins.sh`.
+
+How it works, one step at a time:
+ 
+| Line | What it does |
+|---|---|
+| First `grep` | Picks out the log lines that mean a failed login. After hardening, a failed attempt shows up as `Connection closed by ... user`, not `Failed password`, so it looks for both |
+| Second `grep` | Retrieves the address and source port, like `192.168.56.102 port 47318` |
+| `sort -u` | Keeps one entry per connection (see below) |
+| `cut`, `sort`, `uniq -c` | Keeps just the address, then counts how many connections came from each one |
+| `while` loop | If an address has 5 or more, writes a dated alert line to `/var/log/lab-alerts.log` |
+
+My first version counted every matching log line, and one attempt can leave more than one line. It reported 36 failed logins when the real number was 24. Every connection has its own source port, so keeping one entry per address and port counts each attempt once.
+
+*note: Each SSH connection uses a random temporary port on the attacker machine (like 47318), and every log line from that attempt shares it. The script counts each unique address and port pair once, so it counts attempts rather than log lines.* 
+
+
