@@ -393,4 +393,13 @@ My first version counted every matching log line, and one attempt can leave more
 
 *note: Each SSH connection uses a random temporary port on the attacker machine (like 47318), and every log line from that attempt shares it. The script counts each unique address and port pair once, so it counts attempts rather than log lines.* 
 
+### Step 2: Run it by hand
+ 
+```bash
+sudo /usr/local/bin/failed-logins.sh
+sudo cat /var/log/lab-alerts.log
+```
+
+It wrote one alert: 24 failed SSH logins from `192.168.56.102`.
+
 
