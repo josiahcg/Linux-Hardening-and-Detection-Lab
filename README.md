@@ -439,3 +439,20 @@ I didn't set up `fail2ban`, which is the usual tool for blocking addresses autom
 
 ## Issues and fixes
 - Typing `"` produced `@` and `|` produced `~`. The VM used a UK layout but my keyboard is laid out like a US one (Windows had the same mismatch). I Fixed the Windows layout, used single quotes while testing, and set the VM to a US layout with `sudo loadkeys us` (lasts until reboot; the permanent fix is `sudo dpkg-reconfigure keyboard-configuration`).
+
+## Conclusion
+ 
+I built a two-machine lab and used it to attack, harden and watch a Linux server.
+ 
+- **Access control:** engineers, auditors and a security analyst each got only the access they need, tested with groups, a sticky bit and ACLs.
+- **The attack:** the server let me try ten wrong passwords without stopping me, and I found every one in the auth log with `grep`.
+- **The hardening:** key-only SSH login, a limit of three tries and a firewall. The same attack was refused, with no `Failed password` lines from it, and the six attempts that took about 16 seconds took about 1.
+- **The alerting:** a script and a cron job that raised an alert when an address failed five times, and counted six more after I attacked again.
+**What I got wrong:** a lot of typos, mostly from a keyboard layout mismatch, and missing `sudo`. They're all in the Issues table. The two that taught me the most were the alert script counting 36 when the real number was 24, and my own `sudo grep` showing up as a failed login. Both reminded me to check a number against the evidence before trusting it.
+ 
+**What I would do next:**
+- Send the logs to a central system such as a SIEM, so they aren't only on the server being attacked.
+- Make the script read only new log lines and use a time window, so it doesn't repeat old alerts.
+- Add `fail2ban` to block addresses automatically, and put a passphrase on the SSH key.
+- Give the analyst a group that can read only the auth log, instead of the wider `adm` group.
+
